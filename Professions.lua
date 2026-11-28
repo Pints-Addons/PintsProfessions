@@ -491,8 +491,11 @@ function P.Flips(opt)
 	local onlyKnown = opt.flipKnown
 	-- buy the mats, craft, sell: only with "Craft and sell" on (and somewhere to sell it)
 	local craft = opt.flipCraft ~= false and (opt.flipVendor or opt.flipAH)
+	-- which professions: all, the ones this character has, or just one
+	local only = opt.flipLine
+	local mySkills = CDB().skill
 	for sp, r in pairs(craft and PROF or {}) do
-		if r[2] > 0 and (not onlyKnown or Knows(r[1], sp)) and (onlyKnown or r[8] ~= "o" or Knows(r[1], sp)) then
+		if (not only or (only == "mine" and mySkills[r[1]]) or only == r[1]) and r[2] > 0 and (not onlyKnown or Knows(r[1], sp)) and (onlyKnown or r[8] ~= "o" or Knows(r[1], sp)) then
 			local c = CraftCost(sp, 0)
 			if c and c > 0 then
 				local n = r[3]
@@ -848,11 +851,35 @@ local function BuildFlip(p)
 	local c5 = Check(p, "Use what's in my bags & bank", "flipStock", function() p.OnOpen() end,
 		"Reagents you already have count at what a vendor would pay for them - turn your mats into something worth more, and free bag space.")
 	c5:SetPoint("LEFT", c3.label, "RIGHT", 14, -1)
+	-- which professions to craft with: all of them, the ones this character has, or one
+	local profBtn = Btn(p, "", 200, 20); profBtn:SetPoint("LEFT", c5.label, "RIGHT", 22, 1)
+	local function ProfText()
+		local l = Opt().flipLine
+		return "Crafting: " .. ((l == "mine" and "my professions") or (l and NAMES[l]) or "all professions") .. "  |cffd4a017v|r"
+	end
+	profBtn:SetText(ProfText())
+	profBtn:SetScript("OnClick", function(self)
+		local o = Opt()
+		local function pick(v) return function() o.flipLine = v; self:SetText(ProfText()); p.OnOpen() end end
+		local function mark(on, t) return (on and "|cff40ff40" or "") .. t .. "|r" end
+		ScanSkills()
+		local items = { { text = mark(o.flipLine == nil, "All professions"), fn = pick(nil) } }
+		local mine = {}
+		for _, line in ipairs(ORDER) do local sk = CDB().skill[line]; if sk then mine[#mine + 1] = NAMES[line]:gsub(" %(.*", "") .. " " .. sk[1] end end
+		items[#items + 1] = { text = mark(o.flipLine == "mine", "My professions") .. (#mine > 0 and ("  |cff909090(" .. table.concat(mine, ", ") .. ")|r") or "  |cff909090(none yet)|r"), fn = pick("mine") }
+		for _, line in ipairs(ORDER) do
+			local sk = CDB().skill[line]
+			items[#items + 1] = { text = mark(o.flipLine == line, NAMES[line]) .. (sk and ("  |cff909090(" .. sk[1] .. ")|r") or ""), fn = pick(line) }
+		end
+		UI.Menu(self, items)
+	end)
+	UI.Tip(profBtn, "Which professions", "Craft and sell with every profession, only the ones this character has, or just one.")
 	local info = Label(p, "", "GameFontHighlightSmall"); info:SetPoint("TOPLEFT", 4, -50); info:SetWidth(770); info:SetJustifyH("LEFT")
 	local W = 778
 	local list = List(p, W, 17, 18, {
-		{ W - 540, "LEFT", "Item", sort = "asc" }, { 120, "LEFT", "How" }, { 80, "RIGHT", "Cost", sort = true }, { 85, "RIGHT", "Vendor", sort = true },
-		{ 85, "RIGHT", "Profit", sort = true }, { 85, "RIGHT", "Auction", sort = true }, { 85, "RIGHT", "Profit", sort = true },
+		-- (widths add up to the list's width less the icon column, so the last Profit fits inside)
+		{ W - 562, "LEFT", "Item", sort = "asc" }, { 122, "LEFT", "How" }, { 78, "RIGHT", "Cost", sort = true }, { 78, "RIGHT", "Vendor", sort = true },
+		{ 80, "RIGHT", "Profit", sort = true }, { 80, "RIGHT", "Auction", sort = true }, { 80, "RIGHT", "Profit", sort = true },
 	}, function(item, b)
 		if item.link and IsModifiedClick("CHATLINK") and ChatEdit_InsertLink then ChatEdit_InsertLink(item.link); return end
 		-- click: pick it; the Buy button (or a double look) opens it to buy

@@ -1,5 +1,10 @@
 Pint's Professions - Changelog
 
+v1.0.5
+- Flip for profit: a Crafting menu - all professions, just the ones this character has ("My professions"), or one
+  profession - to narrow the craft-and-sell list.
+- Flip for profit: the columns fit the window, so the auction house Profit no longer runs off the right edge.
+
 v1.0.4
 - Uses Pint's Auctions' shared realm key for prices, so every character reads the same scan.
 
