@@ -1,5 +1,12 @@
 Pint's Professions - Changelog
 
+v1.0.6
+- Item tooltips: "Cost to craft" now lists the reagents under it every time (each with its count and price) - it was only
+  while Shift was held. WoW Forever's new camp items (Alchemy Laboratory and the rest) included. /pprof mats switches
+  back to Shift-only.
+- Flip for profit: clicking a row to pick it for Buy selected gave an error ("attempt to perform indexed assignment on
+  global 'list'"). Fixed.
+
 v1.0.5
 - Flip for profit: a Crafting menu - all professions, just the ones this character has ("My professions"), or one
   profession - to narrow the craft-and-sell list.

@@ -876,7 +876,9 @@ local function BuildFlip(p)
 	UI.Tip(profBtn, "Which professions", "Craft and sell with every profession, only the ones this character has, or just one.")
 	local info = Label(p, "", "GameFontHighlightSmall"); info:SetPoint("TOPLEFT", 4, -50); info:SetWidth(770); info:SetJustifyH("LEFT")
 	local W = 778
-	local list = List(p, W, 17, 18, {
+	-- (declared first: the click handler below refers to the list itself)
+	local list
+	list = List(p, W, 17, 18, {
 		-- (widths add up to the list's width less the icon column, so the last Profit fits inside)
 		{ W - 562, "LEFT", "Item", sort = "asc" }, { 122, "LEFT", "How" }, { 78, "RIGHT", "Cost", sort = true }, { 78, "RIGHT", "Vendor", sort = true },
 		{ 80, "RIGHT", "Profit", sort = true }, { 80, "RIGHT", "Auction", sort = true }, { 80, "RIGHT", "Profit", sort = true },
@@ -1100,7 +1102,8 @@ SlashCmdList.PINTSPROFESSIONS = function(msg)
 	elseif m == "skillups" then P.SkillupReport()
 	elseif m == "minimap" then P.ToggleMinimap()
 	elseif m == "tooltip" then P.ToggleCraftTip()
-	elseif m == "help" or m == "?" then Print("/pprof - levelling guide   /pprof flip - craft (or buy) and sell for a profit   /pprof skillups - your skill-up log   /pprof minimap - hide or show the button   /pprof tooltip - cost to craft on item tooltips")
+	elseif m == "mats" then P.ToggleCraftMats()
+	elseif m == "help" or m == "?" then Print("/pprof - levelling guide   /pprof flip - craft (or buy) and sell for a profit   /pprof skillups - your skill-up log   /pprof minimap - hide or show the button   /pprof tooltip - cost to craft on item tooltips   /pprof mats - reagents always, or only with Shift")
 	else P.Toggle("level") end
 end
 local function HookAHSlash()
@@ -1239,7 +1242,8 @@ end
 
 ---------------------------------------------------------------- item tooltips: what it costs to make
 -- On anything a recipe makes (and on the recipe itself): the cheapest it can be made for, each reagent at the cheapest of
--- your latest Pint's Auctions full scan, a vendor, or making it yourself. Hold Shift for the reagents. /pprof tooltip
+-- your latest Pint's Auctions full scan, a vendor, or making it yourself, with the reagents listed under it
+-- (/pprof mats: only while Shift is held). /pprof tooltip
 do
 	local teaches = {}            -- recipe item -> what it teaches
 	for sp, r in pairs(PROF) do if (r[10] or 0) > 0 then teaches[r[10]] = sp end end
@@ -1272,7 +1276,7 @@ do
 		else
 			local per = PROF[bestSp][3] or 1
 			tt:AddDoubleLine(label .. age, Money(math.floor(best + 0.5)) .. (per > 1 and ("|cff888888 each (" .. per .. " per craft)|r") or ""), 0.4, 0.8, 1, 1, 1, 1)
-			if IsShiftKeyDown() then
+			if d.craftMats ~= false or IsShiftKeyDown() then
 				local regs = PROF[bestSp][7]
 				for i = 1, #regs, 2 do
 					local c = Cost(regs[i], 1)
@@ -1288,6 +1292,10 @@ do
 	else
 		GameTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(Tip, tt) end)
 		if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(Tip, tt) end) end
+	end
+	function P.ToggleCraftMats()
+		local d = DB(); d.craftMats = (d.craftMats == false)
+		Print("reagents on item tooltips " .. (d.craftMats and "always shown." or "shown only while Shift is held."))
 	end
 	function P.ToggleCraftTip()
 		local d = DB(); d.craftTip = (d.craftTip == false)
