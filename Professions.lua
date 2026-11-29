@@ -95,6 +95,7 @@ local function VendorBuy(id)
 	local v = d and d.vendorBuy and d.vendorBuy[id]
 	return v or VENDOR[id], v == nil and VENDOR[id] ~= nil
 end
+P.VendorBuy = VendorBuy       -- (Pint's Auctions' item tooltips: what a vendor sells it for)
 local function LastScan(id)
 	local d = AHDB()
 	local s = d and d.scans and d.scans[RF()]
@@ -1190,7 +1191,7 @@ local hook = CreateFrame("Frame")
 for _, e in ipairs({ "AUCTION_HOUSE_SHOW", "TRADE_SKILL_SHOW", "CRAFT_SHOW", "PLAYER_LOGIN" }) do pcall(hook.RegisterEvent, hook, e) end
 hook:SetScript("OnEvent", function(_, e)
 	if e == "AUCTION_HOUSE_SHOW" then C_Timer.After(0.2, function() PlaceAH(0) end)
-	elseif e == "PLAYER_LOGIN" then Migrate(); HookScan(); HookAHSlash(); P.BuildMinimap()
+	elseif e == "PLAYER_LOGIN" then Migrate(); HookScan(); HookAHSlash(); P.BuildMinimap(); P.ShareChar()
 	else C_Timer.After(0.2, PlaceTrade) end
 end)
 
@@ -1240,6 +1241,24 @@ do
 	end
 end
 
+---------------------------------------------------------------- your characters' recipes, account-wide
+-- each character's known recipes and skills are kept in its own saved data; a copy (the same tables, saved with the
+-- account's data) lets every character's tooltips say which of your characters can make something
+function P.ShareChar()
+	local d, c = DB(), CDB()
+	local me = UnitName("player")
+	if not me or me == "" then return end
+	d.chars = d.chars or {}
+	local key = RF()
+	d.chars[key] = d.chars[key] or {}
+	d.chars[key][me] = { known = c.known, skill = c.skill, class = select(2, UnitClass("player")) }
+end
+local function ClassName(name, class)
+	local col = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+	if col then return ("|cff%02x%02x%02x%s|r"):format(col.r * 255, col.g * 255, col.b * 255, name) end
+	return name
+end
+
 ---------------------------------------------------------------- item tooltips: what it costs to make
 -- On anything a recipe makes (and on the recipe itself): the cheapest it can be made for, each reagent at the cheapest of
 -- your latest Pint's Auctions full scan, a vendor, or making it yourself, with the reagents listed under it
@@ -1271,20 +1290,52 @@ do
 		local t = AHDB() and AHDB().lastAll and AHDB().lastAll[RF()]
 		local age = t and ("|cff888888 (scan " .. UI.Ago(t) .. ")|r") or "|cff888888 (no full scan)|r"
 		local label = "Cost to craft" .. ((made and made > 0) and (" " .. (select(4, IName(made)) or "")) or "")
+		local sp = bestSp or sps[1]
+		local r = PROF[sp]
 		if not best then
 			tt:AddDoubleLine(label, "|cff888888a reagent has no price|r", 0.4, 0.8, 1, 1, 1, 1)
 		else
-			local per = PROF[bestSp][3] or 1
+			local per = r[3] or 1
 			tt:AddDoubleLine(label .. age, Money(math.floor(best + 0.5)) .. (per > 1 and ("|cff888888 each (" .. per .. " per craft)|r") or ""), 0.4, 0.8, 1, 1, 1, 1)
-			if d.craftMats ~= false or IsShiftKeyDown() then
-				local regs = PROF[bestSp][7]
-				for i = 1, #regs, 2 do
-					local c = Cost(regs[i], 1)
-					local nm = select(4, IName(regs[i])) or ("item " .. regs[i])
-					tt:AddDoubleLine("   " .. regs[i + 1] .. " x " .. nm, c and (Money(math.floor(c[1] * regs[i + 1] + 0.5)) .. "|cff888888 " .. (HOW[c[2]] or "") .. "|r") or "?", 0.75, 0.75, 0.75, 1, 1, 1)
+		end
+		-- the reagents (priced when there's a price)
+		if d.craftMats ~= false or IsShiftKeyDown() then
+			local regs = r[7]
+			for i = 1, #regs, 2 do
+				local c = best and Cost(regs[i], 1)
+				local nm = select(4, IName(regs[i])) or ("item " .. regs[i])
+				tt:AddDoubleLine("   " .. regs[i + 1] .. " x " .. nm, c and (Money(math.floor(c[1] * regs[i + 1] + 0.5)) .. "|cff888888 " .. (HOW[c[2]] or "") .. "|r") or "", 0.75, 0.75, 0.75, 1, 1, 1)
+			end
+		end
+		-- the profession and skill it takes, and how the recipe is learned
+		local line, need = r[1], T(sp)[4]
+		local how = (r[8] == "t" and "trainer") or (r[8] == "v" and "vendor recipe") or "recipe from a drop or quest"
+		tt:AddDoubleLine("Made with " .. (NAMES[line] or "a profession"):gsub(" %(smelting%)", ""), "skill " .. need .. "|cff888888 (" .. how .. ")|r", 0.4, 0.8, 1, 1, 1, 1)
+		-- which of your characters can make it, and which could learn it
+		local who, could = {}, {}
+		local chars = d.chars and d.chars[RF()]
+		if chars then
+			local names = {}
+			for n in pairs(chars) do names[#names + 1] = n end
+			table.sort(names)
+			for _, n in ipairs(names) do
+				local ch = chars[n]
+				local k = ch.known and ch.known[line]
+				local sk = ch.skill and ch.skill[line]
+				local rank = type(sk) == "table" and sk[1] or nil
+				if k and k[sp] then
+					who[#who + 1] = ClassName(n, ch.class) .. (rank and ("|cff888888 " .. rank .. "|r") or "")
+				elseif rank then
+					could[#could + 1] = ClassName(n, ch.class) .. "|cff888888 " .. rank .. (rank < need and (" - needs " .. need) or "") .. "|r"
 				end
 			end
 		end
+		if #who > 0 then
+			tt:AddLine("Your crafters: " .. table.concat(who, ", "), 0.3, 1, 0.3, true)
+		else
+			tt:AddLine("None of your characters knows this recipe", 0.6, 0.6, 0.6, true)
+		end
+		if #could > 0 then tt:AddLine("Could learn it: " .. table.concat(could, ", "), 0.9, 0.8, 0.5, true) end
 		tt:Show()
 	end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then

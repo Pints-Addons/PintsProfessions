@@ -1,5 +1,12 @@
 Pint's Professions - Changelog
 
+v1.0.7
+- Item tooltips: under "Cost to craft", the profession and skill it takes to make the item and how the recipe is
+  learned (trainer, vendor recipe, or a drop or quest). The reagents are listed even when one has no price yet.
+- Item tooltips: which of your characters can make it ("Your crafters", in class colours with their skill), and which
+  have the profession but not the recipe yet ("Could learn it"). Each character is added the next time it logs in;
+  open its profession window once so its recipes are known.
+
 v1.0.6
 - Item tooltips: "Cost to craft" now lists the reagents under it every time (each with its count and price) - it was only
   while Shift was held. WoW Forever's new camp items (Alchemy Laboratory and the rest) included. /pprof mats switches
