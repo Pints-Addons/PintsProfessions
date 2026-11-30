@@ -1,5 +1,8 @@
 Pint's Professions - Changelog
 
+v1.0.8
+- For Pint's BiS Journey: shares its recipe list, what makes each item and the profession names.
+
 v1.0.7
 - Item tooltips: under "Cost to craft", the profession and skill it takes to make the item and how the recipe is
   learned (trainer, vendor recipe, or a drop or quest). The reagents are listed even when one has no price yet.

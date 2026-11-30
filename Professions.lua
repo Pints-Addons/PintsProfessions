@@ -257,6 +257,8 @@ local function T(sp)
 	return hit
 end
 P.T = T
+-- (Pint's BiS Journey: recipes, what makes an item, profession names)
+P.PROF, P.MadeBy, P.NAMES = PROF, madeBy, NAMES
 local function SpellFromLink(l) return l and tonumber(l:match("enchant:(%d+)") or l:match("spell:(%d+)")) end
 local function ScanBook()
 	local c = CDB()
