@@ -188,7 +188,9 @@ Cost = function(id, depth)
 	if depth < 3 and madeBy[id] then
 		cache[id] = false                     -- (no loops)
 		for _, sp in ipairs(madeBy[id]) do
-			local c = CraftCost(sp, depth)
+			-- (levelling with cooldowns left out: a reagent only a cooldown makes - Mooncloth for the Mooncloth pieces - has
+			-- to be bought; you can't make it as often as the guide would need)
+			local c = not (P.planNoCD and P.IsCooldown and P.IsCooldown(sp)) and CraftCost(sp, depth) or nil
 			if c then
 				c = c / math.max(1, PROF[sp][3])
 				if not best or c < best[1] then best = { c, "craft", sp } end
@@ -353,6 +355,8 @@ local function Usable(line, sp, r, opt)
 		local price = AHBuy(r[10])
 		if price and price > 0 then return true, price, "ah" end
 	end
+	-- (with "Drop & quest recipes" on: ones you'd have to go and get - the step says where, from Recipe Sources)
+	if opt.dropRecipes and r[8] ~= "t" and r[8] ~= "v" then return true, 0, "get" end
 	return false
 end
 -- recipes the guide leaves out: ones you've right-clicked away, and cooldown recipes (Mooncloth, transmutes) unless asked
@@ -403,6 +407,7 @@ local function UseUp(id, n, depth, used)
 	return n
 end
 function P.Plan(line, from, to, opt)
+	P.planNoCD = opt.skipCD ~= false
 	Reset()
 	STOCK = opt.useStock and {} or nil
 	local list = {}
@@ -483,6 +488,7 @@ function P.Plan(line, from, to, opt)
 	end
 	STOCK = nil
 	wipe(cache)
+	P.planNoCD = nil
 	return { steps = steps, shop = shop, used = used, total = total, train = train, back = back, gaps = gaps, missing = missing }
 end
 
@@ -652,9 +658,15 @@ local function BuildLevel(p)
 	back:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	p.back = back
 	local cd = Check(p, "Leave out cooldown recipes", "skipCD", function() p.OnOpen(true) end,
-		"Mooncloth and transmutes can only be made once every few days, so the guide doesn't count on them. On WoW Forever "
+		"Mooncloth and transmutes can only be made once every few days, so the guide doesn't count on them - and anything made "
+		.. "from them (the Mooncloth pieces) only uses Mooncloth you buy, never Mooncloth you'd make. On WoW Forever "
 		.. "this also leaves out the Cenarion Circle tailoring patterns, which need a Loom only a Tailoring 300 can make.")
 	cd:SetPoint("LEFT", back, "RIGHT", 8, 0)
+	-- recipes you'd have to go and get (drops, quests, reputation)
+	local c5 = Check(p, "Drop & quest recipes", "dropRecipes", function() p.OnOpen() end,
+		"Also use recipes you don't have yet that come from a drop, a quest or a reputation vendor - the step says where to get "
+		.. "each one (from Recipe Sources). Their cost isn't counted, since it's your time, not gold.")
+	c5:SetPoint("LEFT", cd.label, "RIGHT", 14, 0)
 	local SW = 288
 	local shop = List(p, SW, 15, 18, { { SW - 190, "LEFT", "Shopping list" }, { 42, "RIGHT", "Have" }, { 42, "RIGHT", "Buy" }, { 84, "RIGHT", "Cost" } },
 		function(item, b, row)
@@ -739,7 +751,12 @@ local function BuildLevel(p)
 			if r[2] > 0 then name, link, tex = IName(r[2])
 			else name = "|cffffffff" .. SName(st.spell) .. "|r"; tex = select(3, GetSpellInfo(st.spell)) end
 			local learn = ""
-			if st.learn and st.learn > 0 and st.how == "ah" then learn = "  |cffffd100(AH " .. (st.learn >= 10000 and (math.floor(st.learn / 10000 + 0.5) .. "g") or (math.floor(st.learn / 100 + 0.5) .. "s")) .. ")|r"
+			if st.how == "get" then
+				local where = RecipeSourcesAPI and RecipeSourcesAPI.Where and RecipeSourcesAPI.Where(st.spell)
+				local w1
+				for _, w in ipairs(where or {}) do if w.kind ~= "trainer" then w1 = w.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""); break end end
+				learn = "  |cffff9020(get it: " .. (w1 or "drop or quest") .. ")|r"
+			elseif st.learn and st.learn > 0 and st.how == "ah" then learn = "  |cffffd100(AH " .. (st.learn >= 10000 and (math.floor(st.learn / 10000 + 0.5) .. "g") or (math.floor(st.learn / 100 + 0.5) .. "s")) .. ")|r"
 			elseif st.learn and st.learn > 0 then learn = "  |cff80c0ff(learn: " .. Money(st.learn) .. ")|r"
 			elseif not Knows(line, st.spell) then learn = (r[8] == "v") and "  |cff80c0ff(vendor recipe)|r" or "  |cff80c0ff(trainer)|r" end
 			-- the colour it is when you start it

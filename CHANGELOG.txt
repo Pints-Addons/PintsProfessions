@@ -1,5 +1,11 @@
 Pint's Professions - Changelog
 
+v1.0.9
+- Cheapest levelling: with "Leave out cooldown recipes" on, the Mooncloth pieces no longer plan on making Mooncloth
+  yourself (a 4-day cooldown) - only Mooncloth bought on the auction house counts, so they drop out unless it's cheap.
+- Cheapest levelling: "Drop & quest recipes" (bottom row) also uses recipes you don't have yet from drops, quests and
+  reputation vendors, and the step says where to get each one (from Recipe Sources).
+
 v1.0.8
 - For Pint's BiS Journey: shares its recipe list, what makes each item and the profession names.
 
