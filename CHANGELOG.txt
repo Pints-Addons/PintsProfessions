@@ -1,5 +1,9 @@
 Pint's Professions - Changelog
 
+v1.0.10
+- Recipe tooltips: a character Pint's Tips knows has the recipe (from its spellbook, or the game saying "Already known")
+  is listed with your crafters, not under "Could learn it" - even when its recipe book here is out of date.
+
 v1.0.9
 - Cheapest levelling: with "Leave out cooldown recipes" on, the Mooncloth pieces no longer plan on making Mooncloth
   yourself (a 4-day cooldown) - only Mooncloth bought on the auction house counts, so they drop out unless it's cheap.

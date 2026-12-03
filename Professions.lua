@@ -1342,7 +1342,14 @@ do
 				local k = ch.known and ch.known[line]
 				local sk = ch.skill and ch.skill[line]
 				local rank = type(sk) == "table" and sk[1] or nil
-				if k and k[sp] then
+				-- (Pint's Tips notes each character's known recipes too - from its spellbook and "Already known" tooltips:
+				-- a recipe book here that's out of date mustn't list someone who knows it under "Could learn it")
+				local tk = PintsTipsDB and PintsTipsDB.knownRecipes
+				local rn = GetRealmName and GetRealmName()
+				if rn and issecretvalue and issecretvalue(rn) then rn = nil end
+				rn = (rn and rn ~= "") and rn or (PintsLedgerDB and PintsLedgerDB.lastRealm)
+				local tipsKnow = tk and rn and tk[rn] and tk[rn][n] and tk[rn][n][sp]
+				if (k and k[sp]) or tipsKnow then
 					who[#who + 1] = ClassName(n, ch.class) .. (rank and ("|cff888888 " .. rank .. "|r") or "")
 				elseif rank then
 					could[#could + 1] = ClassName(n, ch.class) .. "|cff888888 " .. rank .. (rank < need and (" - needs " .. need) or "") .. "|r"
