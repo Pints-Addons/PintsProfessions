@@ -1343,7 +1343,7 @@ do
 				local sk = ch.skill and ch.skill[line]
 				local rank = type(sk) == "table" and sk[1] or nil
 				-- (Pint's Tips notes each character's known recipes too - from its spellbook and "Already known" tooltips:
-				-- a recipe book here that's out of date mustn't list someone who knows it under "Could learn it")
+				-- a recipe book here that's out of date mustn't list someone who knows it under "Could learn")
 				local tk = PintsTipsDB and PintsTipsDB.knownRecipes
 				local rn = GetRealmName and GetRealmName()
 				if rn and issecretvalue and issecretvalue(rn) then rn = nil end
@@ -1357,11 +1357,11 @@ do
 			end
 		end
 		if #who > 0 then
-			tt:AddLine("Your crafters: " .. table.concat(who, ", "), 0.3, 1, 0.3, true)
+			tt:AddLine("Already knows: " .. table.concat(who, ", "), 0.3, 1, 0.3, true)
 		else
 			tt:AddLine("None of your characters knows this recipe", 0.6, 0.6, 0.6, true)
 		end
-		if #could > 0 then tt:AddLine("Could learn it: " .. table.concat(could, ", "), 0.9, 0.8, 0.5, true) end
+		if #could > 0 then tt:AddLine("Could learn: " .. table.concat(could, ", "), 0.9, 0.8, 0.5, true) end
 		tt:Show()
 	end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
