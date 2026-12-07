@@ -1,5 +1,11 @@
 Pint's Professions - Changelog
 
+v1.0.12
+- "Cost to craft" on item tooltips: a reagent only a cooldown makes (an Arcanite Bar from Transmute: Arcanite, Mooncloth)
+  is priced at what it costs to buy - you can make one a day, not the three an Arcanite Rod wants - with what one
+  costs you to make with your cooldown shown beside it. (It priced three bars at the cost of making them, which
+  looked like the price of one bought.)
+
 v1.0.11
 - Recipe tooltips: "Your crafters" now reads "Already knows", and "Could learn it" reads "Could learn".
 

@@ -190,7 +190,7 @@ Cost = function(id, depth)
 		for _, sp in ipairs(madeBy[id]) do
 			-- (levelling with cooldowns left out: a reagent only a cooldown makes - Mooncloth for the Mooncloth pieces - has
 			-- to be bought; you can't make it as often as the guide would need)
-			local c = not (P.planNoCD and P.IsCooldown and P.IsCooldown(sp)) and CraftCost(sp, depth) or nil
+			local c = not ((P.planNoCD or P.tipNoCD) and P.IsCooldown and P.IsCooldown(sp)) and CraftCost(sp, depth) or nil
 			if c then
 				c = c / math.max(1, PROF[sp][3])
 				if not best or c < best[1] then best = { c, "craft", sp } end
@@ -1300,6 +1300,9 @@ do
 		if not sps and teaches[id] then sps = { teaches[id] }; made = PROF[teaches[id]][2] end
 		if not sps then return end
 		done[tt] = link
+		-- (a reagent only a cooldown makes - an Arcanite Bar, a Mooncloth - is priced at what it costs to buy: you can make
+		-- one a day, not the three a recipe wants; what one costs to make yourself shows beside it)
+		P.tipNoCD = true
 		wipe(cache); wipe(missing)
 		local best, bestSp
 		for _, sp in ipairs(sps) do
@@ -1323,6 +1326,15 @@ do
 			for i = 1, #regs, 2 do
 				local c = best and Cost(regs[i], 1)
 				local nm = select(4, IName(regs[i])) or ("item " .. regs[i])
+				local cd
+				for _, rsp in ipairs(madeBy[regs[i]] or {}) do
+					if P.IsCooldown(rsp) then
+						local mc = CraftCost(rsp, 1)
+						if mc then cd = mc / math.max(1, PROF[rsp][3]) end
+						break
+					end
+				end
+				if cd and c and c[2] ~= "craft" and cd < c[1] then nm = nm .. "|cff888888 (" .. Money(math.floor(cd + 0.5)) .. " each with your cooldown)|r" end
 				tt:AddDoubleLine("   " .. regs[i + 1] .. " x " .. nm, c and (Money(math.floor(c[1] * regs[i + 1] + 0.5)) .. "|cff888888 " .. (HOW[c[2]] or "") .. "|r") or "", 0.75, 0.75, 0.75, 1, 1, 1)
 			end
 		end
@@ -1364,11 +1376,13 @@ do
 		if #could > 0 then tt:AddLine("Could learn: " .. table.concat(could, ", "), 0.9, 0.8, 0.5, true) end
 		tt:Show()
 	end
+	-- (the tooltip's cooldown rule is for the tooltip only: put back after, error or not)
+	local function SafeTip(tt) pcall(Tip, tt); if P.tipNoCD then P.tipNoCD = nil; wipe(cache); wipe(missing) end end
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) if tt == GameTooltip or tt == ItemRefTooltip then pcall(Tip, tt) end end)
+		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt) if tt == GameTooltip or tt == ItemRefTooltip then SafeTip(tt) end end)
 	else
-		GameTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(Tip, tt) end)
-		if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", function(tt) pcall(Tip, tt) end) end
+		GameTooltip:HookScript("OnTooltipSetItem", SafeTip)
+		if ItemRefTooltip then ItemRefTooltip:HookScript("OnTooltipSetItem", SafeTip) end
 	end
 	function P.ToggleCraftMats()
 		local d = DB(); d.craftMats = (d.craftMats == false)
